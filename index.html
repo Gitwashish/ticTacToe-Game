@@ -1,0 +1,725 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Tic Tac Toe — CHATgpt5</title>
+    <style>
+      :root {
+        --bg: #0f1724;
+        --card: #0b1220;
+        --muted: #9aa4b2;
+        --accent: #7c5cff;
+        --glass: rgba(255, 255, 255, 0.04);
+        --win: #16a34a;
+        --lose: #ef4444;
+        --glass-strong: rgba(255, 255, 255, 0.06);
+      }
+      * {
+        box-sizing: border-box;
+      }
+      html,
+      body {
+        height: 100%;
+      }
+      body {
+        margin: 0;
+        font-family: Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI",
+          Roboto, "Helvetica Neue", Arial;
+        background: radial-gradient(
+            1200px 600px at 10% 10%,
+            rgba(124, 92, 255, 0.12),
+            transparent
+          ),
+          radial-gradient(
+            900px 500px at 90% 90%,
+            rgba(28, 199, 138, 0.04),
+            transparent
+          ),
+          var(--bg);
+        color: #e6eef6;
+        -webkit-font-smoothing: antialiased;
+        -moz-osx-font-smoothing: grayscale;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 32px;
+      }
+
+      .container {
+        width: 100%;
+        max-width: 920px;
+        background: linear-gradient(
+          180deg,
+          rgba(255, 255, 255, 0.02),
+          transparent
+        );
+        border-radius: 18px;
+        padding: 28px;
+        box-shadow: 0 10px 30px rgba(2, 6, 23, 0.6);
+        border: 1px solid rgba(255, 255, 255, 0.04);
+        display: grid;
+        grid-template-columns: 360px 1fr;
+        gap: 22px;
+        align-items: center;
+      }
+
+      header {
+        display: flex;
+        gap: 12px;
+        align-items: center;
+      }
+      .logo {
+        width: 54px;
+        height: 54px;
+        border-radius: 12px;
+        display: grid;
+        place-items: center;
+        background: linear-gradient(135deg, var(--accent), #1fd3b0);
+        box-shadow: 0 6px 18px rgba(124, 92, 255, 0.18);
+        font-weight: 700;
+        font-size: 18px;
+        color: white;
+      }
+      .title {
+        line-height: 1;
+      }
+      h1 {
+        margin: 0;
+        font-size: 18px;
+      }
+      p.lead {
+        margin: 2px 0 0;
+        color: var(--muted);
+        font-size: 13px;
+      }
+
+      .panel {
+        background: linear-gradient(
+          180deg,
+          rgba(255, 255, 255, 0.01),
+          transparent
+        );
+        padding: 18px;
+        border-radius: 12px;
+        border: 1px solid var(--glass-strong);
+      }
+
+      /* board */
+      .board-wrap {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 14px;
+      }
+      .board {
+        width: 320px;
+        height: 320px;
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 12px;
+      }
+      .cell {
+        background: linear-gradient(
+          180deg,
+          rgba(255, 255, 255, 0.015),
+          rgba(255, 255, 255, 0.01)
+        );
+        border-radius: 12px;
+        display: grid;
+        place-items: center;
+        font-size: 48px;
+        cursor: pointer;
+        user-select: none;
+        transition: transform 0.14s ease, box-shadow 0.14s ease;
+        border: 1px solid rgba(255, 255, 255, 0.03);
+        box-shadow: 0 6px 16px rgba(2, 6, 23, 0.45) inset;
+      }
+      .cell:hover {
+        transform: translateY(-4px);
+      }
+      .cell.disabled {
+        cursor: not-allowed;
+        opacity: 0.92;
+      }
+      .cell svg {
+        width: 76px;
+        height: 76px;
+      }
+
+      /* controls */
+      .controls {
+        display: flex;
+        gap: 10px;
+        align-items: center;
+        justify-content: center;
+      }
+      .btn {
+        background: linear-gradient(
+          180deg,
+          rgba(255, 255, 255, 0.025),
+          transparent
+        );
+        color: white;
+        border-radius: 10px;
+        padding: 10px 14px;
+        border: 1px solid rgba(255, 255, 255, 0.04);
+        cursor: pointer;
+        font-weight: 600;
+      }
+      .btn.ghost {
+        background: transparent;
+        color: var(--muted);
+        border: 1px dashed rgba(255, 255, 255, 0.03);
+      }
+
+      /* sidebar */
+      .sidebar {
+        display: flex;
+        flex-direction: column;
+        gap: 14px;
+      }
+      .score {
+        display: flex;
+        gap: 10px;
+        justify-content: space-between;
+        align-items: center;
+      }
+      .score .item {
+        flex: 1;
+        padding: 12px;
+        border-radius: 10px;
+        background: linear-gradient(
+          180deg,
+          rgba(255, 255, 255, 0.02),
+          transparent
+        );
+        text-align: center;
+      }
+      .score .label {
+        font-size: 12px;
+        color: var(--muted);
+      }
+      .score .num {
+        font-size: 20px;
+        font-weight: 700;
+      }
+
+      .modes {
+        display: flex;
+        gap: 8px;
+      }
+      .mode {
+        flex: 1;
+        padding: 10px;
+        border-radius: 10px;
+        text-align: center;
+        cursor: pointer;
+        border: 1px solid transparent;
+      }
+      .mode.active {
+        background: linear-gradient(90deg, var(--accent), #1fd3b0);
+        color: #041028;
+        font-weight: 700;
+      }
+
+      .status {
+        font-weight: 600;
+        color: var(--muted);
+        padding: 10px;
+        border-radius: 10px;
+        text-align: center;
+      }
+
+      .highlight {
+        color: var(--accent);
+      }
+
+      /* win line overlay */
+      .win-line {
+        position: absolute;
+        pointer-events: none;
+      }
+
+      footer {
+        display: flex;
+        gap: 10px;
+        align-items: center;
+        justify-content: space-between;
+      }
+
+      /* small screens */
+      @media (max-width: 880px) {
+        .container {
+          grid-template-columns: 1fr;
+          max-width: 760px;
+        }
+        .board {
+          width: 90vw;
+          height: 90vw;
+        }
+      }
+
+      /* keyboard focus */
+      .cell:focus {
+        outline: 3px solid rgba(124, 92, 255, 0.18);
+        outline-offset: 4px;
+      }
+    </style>
+  </head>
+  <body>
+    <main class="container" role="main">
+      <section>
+        <header style="display: flex; align-items: center; gap: 12px">
+          <div class="logo">TTT</div>
+          <div class="title">
+            <h1>Tic Tac Toe</h1>
+            <p class="lead">
+              Play classic tic-tac-toe with a clean, responsive UI. Single or
+              local two-player.
+            </p>
+          </div>
+        </header>
+
+        <div style="margin-top: 18px; display: grid; gap: 12px">
+          <div class="panel board-wrap" aria-label="Game board panel">
+            <div
+              id="board"
+              class="board"
+              role="grid"
+              aria-label="Tic Tac Toe board"
+            ></div>
+
+            <div class="controls">
+              <button id="undoBtn" class="btn ghost" title="Undo last move">
+                Undo
+              </button>
+              <button id="resetBtn" class="btn" title="Reset game">
+                Reset
+              </button>
+            </div>
+          </div>
+
+          <div style="display: flex; gap: 12px; justify-content: space-between">
+            <div class="panel" style="flex: 1">
+              <div
+                style="
+                  display: flex;
+                  align-items: center;
+                  justify-content: space-between;
+                  gap: 8px;
+                "
+              >
+                <div style="display: flex; gap: 10px; align-items: center">
+                  <div
+                    style="
+                      width: 46px;
+                      height: 46px;
+                      border-radius: 10px;
+                      display: grid;
+                      place-items: center;
+                      background: var(--glass);
+                    "
+                  >
+                    X
+                  </div>
+                  <div>
+                    <div style="font-weight: 700">You</div>
+                    <div style="font-size: 13px; color: var(--muted)">
+                      Plays as X by default
+                    </div>
+                  </div>
+                </div>
+                <div style="text-align: right">
+                  <div style="font-size: 13px; color: var(--muted)">Turn</div>
+                  <div id="turnBadge" style="font-weight: 700">X</div>
+                </div>
+              </div>
+            </div>
+
+            <div class="panel" style="width: 160px">
+              <div style="display: flex; gap: 8px; flex-direction: column">
+                <div style="font-size: 13px; color: var(--muted)">
+                  Difficulty
+                </div>
+                <div class="modes">
+                  <button class="mode active" data-mode="easy">Easy</button>
+                  <button class="mode" data-mode="hard">Hard</button>
+                </div>
+
+                <div
+                  style="margin-top: 8px; font-size: 12px; color: var(--muted)"
+                >
+                  Mode: <span id="modeLabel">Easy</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <aside class="sidebar">
+        <div class="panel">
+          <div class="score">
+            <div class="item">
+              <div class="label">You (X)</div>
+              <div id="scoreX" class="num">0</div>
+            </div>
+            <div class="item">
+              <div class="label">Draws</div>
+              <div id="scoreD" class="num">0</div>
+            </div>
+            <div class="item">
+              <div class="label">CPU (O)</div>
+              <div id="scoreO" class="num">0</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="status" id="status">Make your move</div>
+          <div style="margin-top: 10px; display: flex; gap: 8px">
+            <button id="twoPlayerBtn" class="btn ghost">Two-player</button>
+            <button id="onePlayerBtn" class="btn">Single-player</button>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div style="font-size: 13px; color: var(--muted); margin-bottom: 8px">
+            Hints & Accessibility
+          </div>
+          <ul
+            style="
+              margin: 0 0 0 18px;
+              padding: 0;
+              color: var(--muted);
+              font-size: 13px;
+            "
+          >
+            <li>Use arrow keys to move focus on cells; Enter to place.</li>
+            <li>Undo available for local games.</li>
+            <li>Switch difficulty for smarter AI.</li>
+          </ul>
+        </div>
+
+        <div style="display: flex; gap: 8px; justify-content: space-between">
+          <button id="themeBtn" class="btn ghost">Toggle Theme</button>
+          <div style="color: var(--muted); font-size: 13px; align-self: center">
+            v1.0
+          </div>
+        </div>
+      </aside>
+    </main>
+
+    <script>
+      // Game logic with optional minimax AI
+      const boardEl = document.getElementById("board");
+      const statusEl = document.getElementById("status");
+      const turnBadge = document.getElementById("turnBadge");
+      const scoreX = document.getElementById("scoreX");
+      const scoreO = document.getElementById("scoreO");
+      const scoreD = document.getElementById("scoreD");
+      const resetBtn = document.getElementById("resetBtn");
+      const undoBtn = document.getElementById("undoBtn");
+      const modeButtons = document.querySelectorAll(".mode");
+      const modeLabel = document.getElementById("modeLabel");
+      const onePlayerBtn = document.getElementById("onePlayerBtn");
+      const twoPlayerBtn = document.getElementById("twoPlayerBtn");
+
+      let state = Array(9).fill(null);
+      let currentPlayer = "X";
+      let playing = true;
+      let vsCpu = true;
+      let aiDifficulty = "easy";
+      let history = [];
+      let scores = { X: 0, O: 0, D: 0 };
+
+      const winningLines = [
+        [0, 1, 2],
+        [3, 4, 5],
+        [6, 7, 8],
+        [0, 3, 6],
+        [1, 4, 7],
+        [2, 5, 8],
+        [0, 4, 8],
+        [2, 4, 6],
+      ];
+
+      function createCell(i) {
+        const btn = document.createElement("button");
+        btn.className = "cell";
+        btn.setAttribute("role", "gridcell");
+        btn.setAttribute("aria-label", "Cell " + (i + 1));
+        btn.dataset.index = i;
+        btn.tabIndex = 0;
+        btn.addEventListener("click", () => handleMove(i));
+        btn.addEventListener("keydown", (e) => handleKeyNav(e, i));
+        return btn;
+      }
+
+      function renderBoard() {
+        boardEl.innerHTML = "";
+        for (let i = 0; i < 9; i++) {
+          const cell = createCell(i);
+          const val = state[i];
+          if (val) {
+            cell.classList.add("disabled");
+            cell.innerHTML = renderMark(val);
+          }
+          boardEl.appendChild(cell);
+        }
+      }
+
+      function renderMark(mark) {
+        if (mark === "X") {
+          return `
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6 L18 18 M18 6 L6 18" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" fill="none"></path></svg>`;
+        } else {
+          return `
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="7" stroke="currentColor" stroke-width="2.6" fill="none"></circle></svg>`;
+        }
+      }
+
+      function handleMove(i) {
+        if (!playing || state[i]) return;
+        history.push(state.slice());
+        state[i] = currentPlayer;
+        updateAfterMove();
+
+        if (checkWin(state)) return;
+
+        togglePlayer();
+
+        if (vsCpu && currentPlayer === "O" && playing) {
+          // small delay for realism
+          setTimeout(() => cpuMove(), 260);
+        }
+      }
+
+      function updateAfterMove() {
+        renderBoard();
+        const win = checkWin(state);
+        if (win) {
+          playing = false;
+          highlightWin(win.line);
+          statusEl.textContent =
+            win.player === "D" ? "Draw" : win.player + " wins!";
+          if (win.player === "D") scores.D++;
+          else scores[win.player]++;
+          updateScores();
+          return;
+        }
+        statusEl.textContent = `Turn: ${currentPlayer}`;
+        turnBadge.textContent = currentPlayer;
+      }
+
+      function togglePlayer() {
+        currentPlayer = currentPlayer === "X" ? "O" : "X";
+        turnBadge.textContent = currentPlayer;
+      }
+
+      function checkWin(b) {
+        for (const line of winningLines) {
+          const [a, b1, c] = line;
+          if (b[a] && b[a] === b[b1] && b[a] === b[c]) {
+            return { player: b[a], line };
+          }
+        }
+        if (b.every(Boolean)) return { player: "D" };
+        return null;
+      }
+
+      function highlightWin(line) {
+        if (!line) return;
+        // simple visual: add class to winning cells
+        line.forEach((i) => {
+          const cell = boardEl.querySelector(`[data-index='${i}']`);
+          if (cell)
+            cell.style.boxShadow = `0 8px 30px rgba(124,92,255,0.18), 0 0 0 6px rgba(124,92,255,0.06)`;
+        });
+      }
+
+      function updateScores() {
+        scoreX.textContent = scores.X;
+        scoreO.textContent = scores.O;
+        scoreD.textContent = scores.D;
+      }
+
+      function resetBoard(full = false) {
+        state = Array(9).fill(null);
+        playing = true;
+        currentPlayer = "X";
+        history = [];
+        const cells = boardEl.querySelectorAll(".cell");
+        cells.forEach((c) => {
+          c.style.boxShadow = "";
+        });
+        statusEl.textContent = "Make your move";
+        turnBadge.textContent = currentPlayer;
+        renderBoard();
+        if (full) {
+          scores = { X: 0, O: 0, D: 0 };
+          updateScores();
+        }
+      }
+
+      function undo() {
+        if (history.length === 0 || !playing) return;
+        state = history.pop();
+        // who moved last?
+        currentPlayer = state.filter((x) => x).length % 2 === 0 ? "X" : "O";
+        playing = true;
+        statusEl.textContent = `Turn: ${currentPlayer}`;
+        renderBoard();
+      }
+
+      /* Keyboard navigation */
+      function handleKeyNav(e, i) {
+        const idx = Number(i);
+        const row = Math.floor(idx / 3),
+          col = idx % 3;
+        if (e.key === "ArrowRight") moveFocus(row * 3 + ((col + 1) % 3));
+        if (e.key === "ArrowLeft") moveFocus(row * 3 + ((col + 2) % 3));
+        if (e.key === "ArrowDown") moveFocus(((row + 1) % 3) * 3 + col);
+        if (e.key === "ArrowUp") moveFocus(((row + 2) % 3) * 3 + col);
+        if (e.key === "Enter") handleMove(idx);
+      }
+      function moveFocus(i) {
+        const el = boardEl.querySelector(`[data-index='${i}']`);
+        if (el) el.focus();
+      }
+
+      // Simple CPU: random for easy; minimax for hard
+      function cpuMove() {
+        if (!playing) return;
+        let move;
+        if (aiDifficulty === "easy") {
+          const empties = state
+            .map((v, i) => (v ? null : i))
+            .filter((v) => v !== null);
+          move = empties[Math.floor(Math.random() * empties.length)];
+        } else {
+          move = bestMove(state, "O");
+        }
+        if (move !== undefined) handleMove(move);
+      }
+
+      // Minimax implementation
+      function bestMove(board, player) {
+        const avail = board
+          .map((v, i) => (v ? null : i))
+          .filter((v) => v !== null);
+        if (avail.length === 9) return 4; // center first for speed
+
+        let bestScore = -Infinity;
+        let move;
+        for (const i of avail) {
+          board[i] = player;
+          const score = minimax(board, 0, false);
+          board[i] = null;
+          if (score > bestScore) {
+            bestScore = score;
+            move = i;
+          }
+        }
+        return move;
+
+        function minimax(bd, depth, isMax) {
+          const r = checkWin(bd);
+          if (r) {
+            if (r.player === "O") return 10 - depth;
+            if (r.player === "X") return depth - 10;
+            if (r.player === "D") return 0;
+          }
+          const moves = bd
+            .map((v, i) => (v ? null : i))
+            .filter((v) => v !== null);
+          if (isMax) {
+            let best = -Infinity;
+            for (const m of moves) {
+              bd[m] = "O";
+              best = Math.max(best, minimax(bd, depth + 1, false));
+              bd[m] = null;
+            }
+            return best;
+          } else {
+            let best = Infinity;
+            for (const m of moves) {
+              bd[m] = "X";
+              best = Math.min(best, minimax(bd, depth + 1, true));
+              bd[m] = null;
+            }
+            return best;
+          }
+        }
+      }
+
+      // init
+      renderBoard();
+
+      // handlers
+      resetBtn.addEventListener("click", () => resetBoard());
+      undoBtn.addEventListener("click", () => undo());
+
+      modeButtons.forEach((btn) => {
+        btn.addEventListener("click", () => {
+          modeButtons.forEach((b) => b.classList.remove("active"));
+          btn.classList.add("active");
+          aiDifficulty = btn.dataset.mode;
+          modeLabel.textContent =
+            aiDifficulty[0].toUpperCase() + aiDifficulty.slice(1);
+        });
+      });
+
+      onePlayerBtn.addEventListener("click", () => {
+        vsCpu = true;
+        onePlayerBtn.classList.add("btn");
+        twoPlayerBtn.classList.add("ghost");
+        statusEl.textContent = "Single-player — make your move";
+        resetBoard();
+      });
+      twoPlayerBtn.addEventListener("click", () => {
+        vsCpu = false;
+        twoPlayerBtn.classList.remove("ghost");
+        twoPlayerBtn.classList.add("btn");
+        onePlayerBtn.classList.remove("btn");
+        onePlayerBtn.classList.add("ghost");
+        statusEl.textContent = "Two-player — make your move";
+        resetBoard();
+      });
+
+      // theme toggle — simple inversion
+      document.getElementById("themeBtn").addEventListener("click", () => {
+        if (
+          document.documentElement.style.getPropertyValue("--bg") === "#0f1724"
+        ) {
+          document.documentElement.style.setProperty("--bg", "#f7fbff");
+          document.documentElement.style.setProperty("--card", "#ffffff");
+          document.documentElement.style.setProperty("--muted", "#56606f");
+          document.documentElement.style.setProperty("--accent", "#7c5cff");
+          document.body.style.color = "#041028";
+        } else {
+          document.documentElement.style.setProperty("--bg", "#0f1724");
+          document.documentElement.style.setProperty("--card", "#0b1220");
+          document.documentElement.style.setProperty("--muted", "#9aa4b2");
+          document.body.style.color = "#e6eef6";
+        }
+      });
+
+      // small polish: click-to-focus first cell
+      boardEl.addEventListener("click", (e) => {
+        const c = e.target.closest(".cell");
+        if (c) c.focus();
+      });
+
+      // smart: if vsCpu and CPU starts (O) — let CPU pick first
+      // (not used by default)
+
+      // expose a reset full (scores too) via double-click reset
+      resetBtn.addEventListener("dblclick", () => {
+        resetBoard(true);
+        statusEl.textContent = "Scores reset";
+      });
+    </script>
+  </body>
+</html>
